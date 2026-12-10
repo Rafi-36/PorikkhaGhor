@@ -297,7 +297,17 @@ const ofnt=e=>(FONTS[e.font]||FONTS.shonar)[1];
 const L="কখগঘ";
 app.innerHTML='<div class=ld><span class=sp></span></div>';
 async function ensureProfile(){try{const r=db.collection("users").doc(U.uid);if(!(await r.get()).exists)await r.set({mobile:(U.email||"").split("@")[0],...(U.displayName?{name:U.displayName}:{})},{merge:true})}catch(e){}}
-db.collection("settings").doc("site").get().then(d=>{const x=d.data()||{};if(x.siteName){const words = x.siteName.trim().split(/\s+/);const first = words.shift();const last = words.pop();BRAND = words.length?`<span style="color:#69f0ae">${first}</span> ${words.join(" ")}<i>${last}</i>`:`<span style="color:#69f0ae">${first}</span>`;document.title = x.siteName; }if(x.siteUrl)SU=x.siteUrl;if(!U&&document.querySelector(".login"))login()}).catch(()=>{});
+db.collection("settings").doc("site").get().then(d=>{const x=d.data()||{};if(x.siteName){
+  const words = x.siteName.trim().split(/\s+/);
+  const first = words.shift();
+  const last = words.pop();
+
+  BRAND = words.length
+    ? `<span style="color:#69f0ae">${first}</span> ${words.join(" ")}<i>${last}</i>`
+    : `<span style="color:#69f0ae">${first}</span>`;
+
+  document.title = x.siteName;
+}if(x.siteUrl)SU=x.siteUrl;if(!U&&document.querySelector(".login"))login()}).catch(()=>{});
 let DIP=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();DIP=e;const b=document.getElementById("inst");if(b)b.style.display=""});
 if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 auth.onAuthStateChanged(u=>{U=u;isA=!!u&&ADMINS.includes(u.email);isT=isA;if(u){ensureProfile();if(!isA)db.collection("staff").doc(u.email).get().then(d=>{if(d.exists){isT=true;if(tab=="exams")go("exams")}}).catch(()=>{});go("exams")}else login()});
