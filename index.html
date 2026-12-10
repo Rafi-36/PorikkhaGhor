@@ -73,16 +73,54 @@ table{width:100%;border-collapse:collapse}td,th{padding:10px 8px;border-bottom:1
   text-align: center;
 }
 
+
+/* Premium Logo Frame */
 .login-brand img {
-  width: 155px;
-  height: 155px;
-  object-fit: cover;
-  border-radius: 50%;
-  border: 5px solid var(--sun);
-  background: #fff;
-  box-shadow: 0 12px 35px #0005;
-  margin-bottom: 22px;
+    width: 112px;
+    height: 112px;
+    object-fit: contain;
+    padding: 13px;
+    border-radius: 26px;
+
+    background: linear-gradient(
+        145deg,
+        rgba(255,255,255,0.13),
+        rgba(255,255,255,0.035)
+    );
+
+    border: 1px solid rgba(105,240,174,0.55);
+
+    box-shadow:
+        0 10px 30px rgba(0,0,0,0.25),
+        0 0 20px rgba(105,240,174,0.13),
+        inset 0 1px 1px rgba(255,255,255,0.12);
+
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+
+    transition: transform 0.3s ease,
+                box-shadow 0.3s ease;
 }
+
+/* Hover Animation */
+.login-brand img:hover {
+    transform: translateY(-5px) scale(1.03);
+
+    box-shadow:
+        0 14px 35px rgba(0,0,0,0.3),
+        0 0 28px rgba(105,240,174,0.25);
+}
+
+/* Mobile Responsive */
+@media (max-width: 600px) {
+    .login-brand img {
+        width: 94px;
+        height: 94px;
+        padding: 11px;
+        border-radius: 22px;
+    }
+}
+
 
 .login-brand h1 {
   font-size: clamp(43px, 4vw, 43px);
