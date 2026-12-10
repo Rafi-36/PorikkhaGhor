@@ -286,6 +286,21 @@ const auth=firebase.auth(),db=firebase.firestore(),TS=firebase.firestore.FieldVa
 const $=s=>document.querySelector(s),app=$("#app");
 let U=null,isA=false,isT=false,tab="exams",G=null,timer=null,sw=0;
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function formatBrand(name) {
+  const words = String(name || "").trim().split(/\s+/).filter(Boolean);
+
+  if (!words.length) return "";
+
+  if (words.length === 1) {
+    return `<span style="color:#69f0ae">${esc(words[0])}</span>`;
+  }
+
+  const first = esc(words[0]);
+  const last = esc(words[words.length - 1]);
+  const middle = words.slice(1, -1).map(esc).join(" ");
+
+  return `<span style="color:#69f0ae">${first}</span> ${middle ? middle + " " : ""}<i>${last}</i>`;
+}
 const bn=n=>String(n).replace(/\d/g,d=>"০১২৩৪৫৬৭৮৯"[d]),f=n=>bn(+(+n).toFixed(2));
 const mmss=s=>bn(String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"));
 const toast=m=>{const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),3000)};
@@ -297,17 +312,18 @@ const ofnt=e=>(FONTS[e.font]||FONTS.shonar)[1];
 const L="কখগঘ";
 app.innerHTML='<div class=ld><span class=sp></span></div>';
 async function ensureProfile(){try{const r=db.collection("users").doc(U.uid);if(!(await r.get()).exists)await r.set({mobile:(U.email||"").split("@")[0],...(U.displayName?{name:U.displayName}:{})},{merge:true})}catch(e){}}
-db.collection("settings").doc("site").get().then(d=>{const x=d.data()||{};if(x.siteName){
-  const words = x.siteName.trim().split(/\s+/);
-  const first = words.shift();
-  const last = words.pop();
+db.collection("settings").doc("site").get().then(d=>{
+  const x = d.data() || {};
 
-  BRAND = words.length
-    ? `<span style="color:#69f0ae">${first}</span> ${words.join(" ")}<i>${last}</i>`
-    : `<span style="color:#69f0ae">${first}</span>`;
+  if (x.siteName && x.siteName.trim()) {
+    BRAND = formatBrand(x.siteName);
+    document.title = x.siteName;
+  }
 
-  document.title = x.siteName;
-}if(x.siteUrl)SU=x.siteUrl;if(!U&&document.querySelector(".login"))login()}).catch(()=>{});
+  if (x.siteUrl) SU = x.siteUrl;
+
+  if (!U && document.querySelector(".login")) login();
+}).catch(()=>{});
 let DIP=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();DIP=e;const b=document.getElementById("inst");if(b)b.style.display=""});
 if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 auth.onAuthStateChanged(u=>{U=u;isA=!!u&&ADMINS.includes(u.email);isT=isA;if(u){ensureProfile();if(!isA)db.collection("staff").doc(u.email).get().then(d=>{if(d.exists){isT=true;if(tab=="exams")go("exams")}}).catch(()=>{});go("exams")}else login()});
@@ -565,11 +581,33 @@ shell(`<h2>সেটিংস</h2><div class=card><b>📢 নোটিশ প্
 <div class=card><b>👩‍🏫 সহকারী শিক্ষক</b><p class=mut>সহকারী প্রশ্ন, পরীক্ষা, খাতা দেখা ও মেধাতালিকা দেখতে পারবেন। ব্যবহারকারীর তথ্য, পরীক্ষা মোছা, রিসেট ও সেটিংস পারবেন না।</p><label>মোবাইল নম্বর (আগে অ্যাকাউন্ট খুলতে হবে)</label><input id=sm type=tel><br><br><button class=btn onclick="addStaff()">যোগ করুন</button>${sf.docs.map(d=>`<div style="margin-top:10px">${esc(d.id.split("@")[0])} <button class="btn ghost" style="padding:2px 10px;color:var(--bad)" onclick="delStaff('${d.id}')">সরান</button></div>`).join("")}</div>`)}
 async function addNotice(){const t=$("#nt").value.trim(),x=$("#nx").value.trim();if(!t||!x)return toast("শিরোনাম ও বিবরণ লিখুন");try{await db.collection("notices").add({title:t,text:x,createdAt:TS()});toast("নোটিশ প্রকাশিত হয়েছে")}catch(e){toast("হয়নি: "+(e.code||"error"))}pSettings()}
 async function delNotice(id){if(!confirm("নোটিশটি মুছবেন?"))return;await db.collection("notices").doc(id).delete();pSettings()}
-async function saveSite(){const n=$("#sn").value.trim(),u=$("#su").value.trim();if(u&&!/^https?:\/\//.test(u))return toast("লিংক http:// বা https:// দিয়ে শুরু হতে হবে");try{await db.collection("settings").doc("site").set({siteName:n,siteUrl:u},{merge:true});
-if(n){const words = n.trim().split(/\s+/);const first = words.shift();const last = words.pop();
-BRAND = words.length
-    ? `<span style="color:#69f0ae">${first}</span> ${words.join(" ")}<i>${last}</i>`
-    : `<span style="color:#69f0ae">${first}</span>`;document.title = n;}if(u)SU=u;toast("সংরক্ষিত হয়েছে")}catch(e){toast("হয়নি: "+(e.code||"error"))}}
+async function saveSite() {
+  const n = $("#sn").value.trim();
+  const u = $("#su").value.trim();
+
+  if (u && !/^https?:\/\//.test(u)) {
+    return toast("লিংক http:// বা https:// দিয়ে শুরু হতে হবে");
+  }
+
+  try {
+    await db.collection("settings").doc("site").set({
+      siteName: n,
+      siteUrl: u
+    }, { merge: true });
+
+    BRAND = n
+      ? formatBrand(n)
+      : "<span style='color:#69f0ae'>রাফির</span> পরীক্ষা<i>ঘর</i>";
+
+    document.title = n || "রাফির পরীক্ষাঘর";
+
+    if (u) SU = u;
+
+    toast("সংরক্ষিত হয়েছে");
+  } catch (e) {
+    toast("হয়নি: " + (e.code || "error"));
+  }
+}
 async function addStaff(){const m=$("#sm").value.replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d)).replace(/\D/g,"");if(!/^01\d{9}$/.test(m))return toast("সঠিক মোবাইল নম্বর দিন");try{await db.collection("staff").doc(m+"@exam.local").set({mobile:m,addedAt:TS()});toast("যোগ হয়েছে")}catch(e){toast("হয়নি: "+(e.code||"error"))}pSettings()}
 async function delStaff(id){if(!confirm("সহকারী সরাবেন?"))return;await db.collection("staff").doc(id).delete();pSettings()}
 async function wipe(q){for(;;){const r=await q.limit(400).get();if(r.empty)return;const b=db.batch();r.docs.forEach(d=>b.delete(d.ref));await b.commit()}}
