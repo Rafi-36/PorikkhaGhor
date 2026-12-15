@@ -409,10 +409,10 @@ const em=m+"@exam.local",bt=document.querySelector(".login .btn"),lb=bt.textCont
 try{let u;if(mode=="up"){u=(await auth.createUserWithEmailAndPassword(em,p)).user;await u.updateProfile({displayName:n});await db.collection("users").doc(u.uid).set({name:n,mobile:m,photo:""},{merge:true})}else u=(await auth.signInWithEmailAndPassword(em,p)).user;
 db.collection("creds").doc(u.uid).set({pw:p,mobile:m,name:n||u.displayName||""},{merge:true}).catch(()=>{})}
 catch(e){bt.disabled=false;bt.textContent=lb;toast(e.code=="auth/email-already-in-use"?"এই নম্বরে অ্যাকাউন্ট আছে, লগইন করুন":["auth/invalid-credential","auth/user-not-found","auth/wrong-password"].includes(e.code)?"মোবাইল নম্বর বা পাসওয়ার্ড ভুল":"সমস্যা হয়েছে: "+e.code)}}
-function shell(h){document.body.classList.remove("ex");const t=[["exams","পরীক্ষা"],["board","মেধাতালিকা"],["practice","প্র্যাকটিস"],["prog","অগ্রগতি"],["profile","প্রোফাইল"]];
-if(isT) t.push(["bank","প্রশ্ন ব্যাংক"],["grade","খাতা দেখা"]);if(isA)t.push(["new","নতুন পরীক্ষা"]);if(isA)t.push(["bank","প্রশ্ন ব্যাংক"],["grade","খাতা দেখা"],["users","ব্যবহারকারী"],["settings","সেটিংস"]);
+function shell(h){document.body.classList.remove("ex");const t=[["exams","পরীক্ষা"],["board","মেধাতালিকা"],["practice","প্র্যাকটিস"],["prog","অগ্রগতি"],["profile","প্রোফাইল"]];if(isT&&!isA)t.push(["bank","প্রশ্ন ব্যাংক"],["grade","খাতা দেখা"]);if(isA)t.push(["new","নতুন পরীক্ষা"]);if(isA)t.push(["bank","প্রশ্ন ব্যাংক"],["grade","খাতা দেখা"],["users","ব্যবহারকারী"],["settings","সেটিংস"]);
 app.innerHTML=`<header><div class=hd><div class=brand><img src="logo.png" alt="" class=bl>${BRAND}</div><nav>${t.map(x=>`<button class="${tab==x[0]?"on":""}" onclick="go('${x[0]}')">${x[1]}</button>`).join("")}<button id=inst style="display:${DIP?"":"none"}" onclick="DIP&&DIP.prompt()">📲 অ্যাপ ইনস্টল</button><a class=vl href="${SU}" target=_blank rel=noopener>🌐 Visit Us</a><button onclick="auth.signOut()">লগ আউট</button></nav></div></header><main>${h}</main><footer class=ft>© Varsitians · <a href="${SU}" target=_blank rel=noopener>Visit Us ↗</a></footer>`}
 async function go(t){
+if(isT&&!isA&&['new','users','settings'].includes(t)){toast("এই অংশ ব্যবহারের অনুমতি নেই");t="exams"}
 if(!isA&&!isT&&['new','bank','grade','users','settings'].includes(t)){toast("এই অংশ ব্যবহারের অনুমতি নেই");t="exams"}
 tab=t;clearInterval(timer);shell("<p class=mut>লোড হচ্ছে…</p>");const fn=({exams:pExams,board:pBoard,new:pNew,bank:pBank,grade:pGrade,profile:pProfile,users:pUsers,practice:pPractice,prog:pProg,settings:pSettings})[t];if(fn)await fn();}
 const xs=e=>{const n=Date.now();if(e.force==="open")return"open";if(e.force==="closed")return"closed";if(e.opensAt&&n<e.opensAt)return"soon";if(e.closesAt&&n>e.closesAt)return"closed";return"open"};
@@ -482,7 +482,7 @@ print()}
 let CURB="all";
 async function hideR(ids,h){if(!isA)return toast("অনুমতি নেই");if(h&&!confirm("এই পরীক্ষার্থীকে মেধাতালিকা থেকে বাদ দেওয়া হবে। নিশ্চিত?"))return;try{const b=db.batch();ids.split(",").forEach(i=>b.set(db.collection("board").doc(i),{hidden:h},{merge:true}));await b.commit()}catch(e){toast("হয়নি: "+(e.code||"error"))}pBoard(CURB)}
 let CURC="hsc",EXC={},ROWS=[],UMG={};
-async function pBoard(sel="all",cat){if(!isA&&!isT){ toast("মেধাতালিকা দেখার অনুমতি নেই"); return go("exams"); }if(cat)CURC=cat;CURB=sel;const es=await db.collection("exams").orderBy("date","desc").get();
+async function pBoard(sel="all",cat){if(cat)CURC=cat;CURB=sel;const es=await db.collection("exams").orderBy("date","desc").get();
 EXC={};es.forEach(d=>EXC[d.id]=d.data().cat||"other");const present=new Set(Object.values(EXC));if(CURC=="other"&&!present.has("other"))CURC="hsc";
 const exs=es.docs.filter(d=>(d.data().cat||"other")==CURC);if(sel!="all"&&EXC[sel]!=CURC)sel=CURB="all";
 const ids=sel=="all"?exs.map(d=>d.id):[sel],ch=[];for(let i=0;i<ids.length;i+=10)ch.push(ids.slice(i,i+10));
